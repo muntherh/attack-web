@@ -91,6 +91,7 @@ html,body{height:100%;background:var(--ink);overflow:hidden;overscroll-behavior:
 .turn{display:none}
 @media (orientation:portrait){#ui[data-mode=touch] .turn{display:grid;place-content:center;position:absolute;inset:0;background:rgba(8,9,15,.9);font:700 26px/1.6 var(--say);text-align:center;padding:10vw;z-index:9}}
 @media (max-height:460px){.gauges{width:230px;padding:.5em .8em .7em;font-size:11px}.help{font-size:11px;max-width:52vw}.box{padding:1em 1.4em}.box legend,.box .sl span{min-width:17em}.box fieldset,.box .sl{margin:.4em 0}.menu h1{font-size:54px}.card{bottom:14vh}.tb{grid-template-columns:repeat(3,62px);gap:8px}#ui .tb button{width:62px;height:62px;font-size:11.5px}.more{bottom:158px}}
+@media (max-width:1100px) and (min-height:461px){.help{bottom:calc(max(4.4vh,env(safe-area-inset-bottom)) + var(--u)*13.6)}}
 @media (max-width:600px){.box legend,.box .sl span{min-width:100%;float:none}.help{max-width:88vw}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 .sheet.wide .box{width:min(1040px,100%)}
