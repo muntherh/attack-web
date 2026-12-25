@@ -4,11 +4,12 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createHash,randomInt} from 'node:crypto';
 const PORT=+(process.env.PORT||5300),ORIGINS=(process.env.ORIGINS||process.argv[3]||'').split(',').map(s=>s.trim()).filter(Boolean),SITE=process.env.SITE||process.argv[2]?path.resolve(process.env.SITE||process.argv[2]):null;
 const MAX={rooms:300,people:8,bytes:16384,rate:70,quiet:45e3,sockets:1500},rooms=new Map(),LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let open=0;
-const TYPE={html:'text/html; charset=utf-8',js:'text/javascript',bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',m4a:'audio/mp4',txt:'text/plain; charset=utf-8',svg:'image/svg+xml',webp:'image/webp',ico:'image/x-icon'};
+const TYPE={html:'text/html; charset=utf-8',js:'text/javascript',bin:'application/octet-stream',jpg:'image/jpeg',png:'image/png',m4a:'audio/mp4',mp4:'video/mp4',txt:'text/plain; charset=utf-8',svg:'image/svg+xml',webp:'image/webp',ico:'image/x-icon'};
 const web=http.createServer((q,r)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0]);if(u.includes('\0'))throw 0}catch{r.writeHead(400);r.end();return}if(u==='/health'){r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({ok:true,rooms:rooms.size,people:open}));return}
   if(!SITE||q.method!=='GET'){r.writeHead(SITE?405:200,{'content-type':'text/plain'});r.end('Bellhaven rooms');return}
   const f=path.normalize(path.join(SITE,u==='/'?'index.html':u));if(!f.startsWith(SITE+path.sep)||/[\\/]\./.test(f.slice(SITE.length))){r.writeHead(404);r.end();return}
-  fs.stat(f,(e,s)=>{if(e||!s.isFile()){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':TYPE[f.split('.').pop()]||'application/octet-stream','content-length':s.size,'cache-control':u==='/'?'no-cache':'max-age=3600'});fs.createReadStream(f).on('error',()=>r.destroy()).pipe(r)})});
+  fs.stat(f,(e,s)=>{if(e||!s.isFile()){r.writeHead(404);r.end();return}const H={'content-type':TYPE[f.split('.').pop()]||'application/octet-stream','cache-control':u==='/'?'no-cache':'max-age=3600','accept-ranges':'bytes'},g=/^bytes=(\d+)-(\d*)$/.exec(q.headers.range||''),a=g?+g[1]:0,b=g&&g[2]?Math.min(+g[2],s.size-1):s.size-1,part=g&&a<=b;   // films are asked for in parts
+    r.writeHead(part?206:200,{...H,'content-length':part?b-a+1:s.size,...(part?{'content-range':`bytes ${a}-${b}/${s.size}`}:{})});fs.createReadStream(f,part?{start:a,end:b}:{}).on('error',()=>r.destroy()).pipe(r)})});
 // ---------------------------------------------------------------- the line to one player
 class Line{
   constructor(s){this.s=s;this.buf=Buffer.alloc(0);this.parts=[];this.size=0;this.seen=Date.now();this.t0=Date.now();this.n=0;this.room=null;this.dead=false;open++;s.setNoDelay(true);s.on('data',d=>{try{this.eat(d)}catch{this.close()}});s.on('close',()=>this.gone());s.on('error',()=>this.gone())}

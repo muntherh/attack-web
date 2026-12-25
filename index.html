@@ -161,4 +161,37 @@ html,body{height:100%;background:var(--ink);overflow:hidden;overscroll-behavior:
 #ui .room .deeds button,#ui .tides button{display:grid;gap:.4em;text-align:start}.room .deeds span,.tides span{font-weight:400;color:#cfc6b6}
 .box .folk{columns:1;max-width:34em}
 #ui .tides em{font-style:normal;color:var(--amber)}.tip+.tides{margin-top:1em}
-</style></head><body><canvas id="view" tabindex="0" aria-label="اللعبة"></canvas><div id="ui"></div><script src="game.js"></script></body></html>
+#intro{position:fixed;inset:0;z-index:20;background:#000;opacity:1;transition:opacity .6s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro video{width:100%;height:100%;display:block;object-fit:contain;background:#000;outline:none}
+#intro button{position:absolute;font:600 calc(var(--u)*1.15)/1 var(--read);color:var(--bone);background:rgba(10,12,19,.62);border:1px solid rgba(244,234,216,.38);border-radius:3px;padding:.85em 1.5em;cursor:pointer;transition:border-color .15s}
+#intro button:hover{border-color:var(--amber)}
+#intro button:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+#intro .skip{inset:auto auto max(3.6vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))}
+#intro .snd{inset:auto max(3vw,env(safe-area-inset-right)) max(3.6vh,env(safe-area-inset-bottom)) auto;background:var(--amber);border-color:var(--amber);color:#1b1206}
+.moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:.5em}
+#ui .moods button{font:600 var(--u)/1.2 var(--read);color:var(--bone);background:rgba(244,234,216,.08);border:1px solid rgba(244,234,216,.28);border-radius:3px;padding:.7em .8em;margin:0;cursor:pointer}
+#ui .moods button[aria-pressed=true]{background:rgba(240,162,60,.24);border-color:var(--amber)}
+#ui .moods button:disabled{cursor:default;opacity:.45}#ui .moods button[aria-pressed=true]:disabled{opacity:1}
+#ui .moods .at{outline:2px solid var(--amber);outline-offset:1px}
+</style></head><body><canvas id="view" tabindex="0" aria-label="اللعبة"></canvas><div id="ui"></div><div id="intro" role="dialog" aria-label="فيديو اللعبة"><video playsinline preload="auto" disablepictureinpicture tabindex="-1"></video><button class="snd" hidden></button><button class="skip">تخطَّ الفيديو</button></div>
+<script>
+// the film before the game.   it starts by itself, the game loads behind it, and every way out leads to the title: the button, Escape, Space, Enter, × or the end
+(()=>{const box=document.getElementById('intro'),v=box.querySelector('video'),[snd,skip]=box.querySelectorAll('button'),ui=document.getElementById('ui');let small,late,pad=[],big=0;
+const c=navigator.connection||{},I=window.INTRO={on:false,open,close,v},src=s=>{small=s;v.src='film/bellhaven-'+(s?720:1080)+'.mp4'};
+// full size everywhere, the light one only for telephones, slow lines and whoever saves data
+const weak=()=>!!c.saveData||/2g|3g/.test(c.effectiveType||'')||Math.min(screen.width,screen.height)<500;
+const tell=t=>{snd.textContent=t;snd.hidden=!t};
+const start=()=>{v.muted=false;v.play().then(()=>tell('')).catch(()=>{if(!I.on)return;v.muted=true;v.play().then(()=>tell('شغّل الصوت')).catch(()=>{if(I.on){clearTimeout(late);tell('شغّل الفيديو')}})})};
+// a line that is too slow for the full size gets the light one; if that does not come either, the game goes on
+const wait=(ms=4500)=>{clearTimeout(late);late=setTimeout(()=>{if(!I.on||v.readyState>2)return;if(small){close();return}const t=v.currentTime,m=v.muted;src(true);v.onloadedmetadata=()=>{v.onloadedmetadata=null;v.currentTime=t};v.muted=m;v.play().catch(()=>{});wait(7000)},ms)};
+function open(){if(I.on)return;I.on=true;box.hidden=false;requestAnimationFrame(()=>box.classList.remove('gone'));ui.inert=true;src(small===undefined?weak():small);start();wait();skip.focus({preventScroll:true});poll()}
+function close(){if(!I.on)return;I.on=false;clearTimeout(late);v.pause();tell('');box.classList.add('gone');ui.inert=false;setTimeout(()=>{if(I.on)return;box.hidden=true;v.removeAttribute('src');v.load()},700);   // and nothing of it is fetched any more: the line belongs to the game
+ui.querySelector('.go:not([hidden]) button')?.focus({preventScroll:true});window.dispatchEvent(new Event('intro'))}
+const poll=()=>{if(!I.on)return;const b=!document.hasFocus()?[]:[...(navigator.getGamepads?.()||[])].filter(Boolean).flatMap(p=>p.buttons.map(q=>q.pressed));if([0,1,9].some(i=>b[i]&&pad[i]===false))close();pad=b;setTimeout(poll,40)};
+v.onwaiting=()=>wait(3000);v.onplaying=()=>clearTimeout(late);v.onended=close;v.onerror=()=>{if(!I.on)return;if(small)close();else{src(true);start();wait(7000)}};
+skip.onclick=close;snd.onclick=e=>{e.stopPropagation();start()};box.onclick=e=>{if(e.target!==skip&&(v.muted||v.paused))start()};
+for(const n of ['keydown','keyup'])window.addEventListener(n,e=>{if(!I.on&&!(n==='keyup'&&I.key===e.code))return;if(e.ctrlKey||e.metaKey||e.altKey||e.code==='Tab')return;if(n==='keyup'){I.key=0;e.preventDefault();e.stopImmediatePropagation();return}e.stopImmediatePropagation();if(document.activeElement===snd&&/^(Space|Enter)$/.test(e.code)){e.preventDefault();start();return}if(/^(Space|Enter|Escape)$/.test(e.code)){e.preventDefault();I.key=e.code;close()}},true);
+if(location.hash==='#step'||new URLSearchParams(location.search).has('nofilm')){box.hidden=true;box.classList.add('gone')}else open()})();
+</script>
+<script src="game.js"></script></body></html>
