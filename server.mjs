@@ -27,7 +27,7 @@ web.on('upgrade',(q,s)=>{const key=q.headers['sec-websocket-key'],o=q.headers.or
 // ---------------------------------------------------------------- rooms
 const word=s=>String(s??'').replace(/[\p{C}<>&"'`]/gu,'').trim().slice(0,16)||'?',who=n=>Math.max(0,Math.min(10,n|0));
 const others=(l,m)=>{const s=typeof m==='string'?m:JSON.stringify(m);for(const p of l.room.people)if(p!==l)p.send(s)};
-function enter(l,r,m){leave(l);l.id=++r.last;l.name=word(m.name);l.who=who(m.who);l.room=r;r.people.push(l);l.send({t:'room',code:r.code,mode:r.mode,you:l.id,host:r.people[0].id,people:r.people.map(p=>({id:p.id,name:p.name,who:p.who}))});others(l,{t:'in',id:l.id,name:l.name,who:l.who})}
+function enter(l,r,m){leave(l);l.id=++r.last;l.name=word(m.name);for(let n=2,b=l.name.slice(0,13);r.people.some(p=>p.name===l.name);n++)l.name=b+' '+n;l.who=who(m.who);l.room=r;r.people.push(l);l.send({t:'room',code:r.code,mode:r.mode,you:l.id,host:r.people[0].id,people:r.people.map(p=>({id:p.id,name:p.name,who:p.who}))});others(l,{t:'in',id:l.id,name:l.name,who:l.who})}
 function leave(l){const r=l.room;if(!r)return;const first=r.people[0]===l;others(l,{t:'out',id:l.id});r.people.splice(r.people.indexOf(l),1);l.room=null;if(!r.people.length)rooms.delete(r.code);else if(first)for(const p of r.people)p.send({t:'host',id:r.people[0].id})}
 function hear(l,s){let m;try{m=JSON.parse(s)}catch{return}if(!m||typeof m!=='object')return;
   if(m.t==='new'){if(rooms.size>=MAX.rooms)return l.send({t:'no',why:'busy'});let c;do{c=Array.from({length:4},()=>LETTERS[randomInt(LETTERS.length)]).join('')}while(rooms.has(c));const r={code:c,mode:m.mode==='foe'?'foe':'ally',people:[],last:0};rooms.set(c,r);enter(l,r,m)}
