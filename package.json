@@ -1,1 +1,1 @@
-{"name":"bellhaven","private":true,"type":"module","scripts":{"start":"node server.mjs . https://muntherh.github.io"},"engines":{"node":">=20"}}
+{"name":"bellhaven","private":true,"type":"module","scripts":{"start":"node server.mjs . https://muntherh.github.io,null"},"engines":{"node":">=20"}}
