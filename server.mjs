@@ -25,7 +25,7 @@ class Line{
 web.on('upgrade',(q,s)=>{const key=q.headers['sec-websocket-key'],o=q.headers.origin||'';if(!key||(q.headers.upgrade||'').toLowerCase()!=='websocket'||open>=MAX.sockets||(ORIGINS.length&&!ORIGINS.includes(o)&&o.replace(/^https?:\/\//,'')!==q.headers.host)){s.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');new Line(s)});
 // ---------------------------------------------------------------- rooms
-const word=s=>String(s??'').replace(/[\p{C}<>&"'`]/gu,'').trim().slice(0,16)||'?',who=n=>Math.max(0,Math.min(6,n|0));
+const word=s=>String(s??'').replace(/[\p{C}<>&"'`]/gu,'').trim().slice(0,16)||'?',who=n=>Math.max(0,Math.min(10,n|0));
 const others=(l,m)=>{const s=typeof m==='string'?m:JSON.stringify(m);for(const p of l.room.people)if(p!==l)p.send(s)};
 function enter(l,r,m){leave(l);l.id=++r.last;l.name=word(m.name);l.who=who(m.who);l.room=r;r.people.push(l);l.send({t:'room',code:r.code,mode:r.mode,you:l.id,host:r.people[0].id,people:r.people.map(p=>({id:p.id,name:p.name,who:p.who}))});others(l,{t:'in',id:l.id,name:l.name,who:l.who})}
 function leave(l){const r=l.room;if(!r)return;const first=r.people[0]===l;others(l,{t:'out',id:l.id});r.people.splice(r.people.indexOf(l),1);l.room=null;if(!r.people.length)rooms.delete(r.code);else if(first)for(const p of r.people)p.send({t:'host',id:r.people[0].id})}
